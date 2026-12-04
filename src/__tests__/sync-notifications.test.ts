@@ -86,7 +86,7 @@ describe('sync notifications', () => {
     vi.stubGlobal('fetch', fetchMock.mockResolvedValue(new Response('', { status: 200 })));
     vi.mocked(init).mockResolvedValue({ db } as unknown as Awaited<ReturnType<typeof init>>);
     vi.mocked(downloadBudget).mockResolvedValue(undefined);
-    vi.mocked(runBankSync).mockResolvedValue(EMPTY_SYNC_RESPONSE);
+    vi.mocked(runBankSync).mockResolvedValue(EMPTY_SYNC_RESPONSE as never);
     vi.mocked(syncBudget).mockResolvedValue(undefined);
     vi.mocked(shutdown).mockResolvedValue(undefined as never);
     db.getAccounts.mockResolvedValue([]);

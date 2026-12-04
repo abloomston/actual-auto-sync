@@ -63,6 +63,19 @@ interface AccountBalanceRow {
   id: string;
   balance_current?: number | null;
 }
+
+/**
+ * The account fields `readAccountsNeedingAttention` reads. Kept structural so
+ * the callback stays type-safe whether `db.getAccounts` resolves to the real
+ * `APIAccountEntity` type or, in the image build against the forked API
+ * bundle, to `any`.
+ */
+interface AccountSummary {
+  id: string;
+  name?: string | null;
+  closed?: number | boolean | null;
+  bank_sync_status?: BankSyncStatus | null;
+}
 interface AccountBalanceSyncInput {
   accounts: AccountBalanceRow[];
   readFailed: boolean;
@@ -171,7 +184,11 @@ const BANK_SYNC_FAILURE_REASONS: Partial<Record<BankSyncStatus, string>> = {
 async function readAccountsNeedingAttention(api: BalanceSyncApi): Promise<string[]> {
   try {
     const accounts = await api.db.getAccounts();
-    return accounts.flatMap((account) => {
+    // The parameter type is annotated because the forked @actual-app/api
+    // bundle resolves its @actual-app/core type imports to `any` when the
+    // image build compiles against it, and `noImplicitAny` then rejects the
+    // unannotated callback parameter.
+    return accounts.flatMap((account: AccountSummary) => {
       const reason =
         account.bank_sync_status && BANK_SYNC_FAILURE_REASONS[account.bank_sync_status];
       return !account.closed && reason ? [`${account.name || account.id} (${reason})`] : [];

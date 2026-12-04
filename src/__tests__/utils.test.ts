@@ -138,7 +138,7 @@ describe('utils.ts functions', () => {
     });
 
     it('should successfully sync all accounts and sync budget to server', async () => {
-      vi.mocked(runBankSync).mockResolvedValue(EMPTY_SYNC_RESPONSE);
+      vi.mocked(runBankSync).mockResolvedValue(EMPTY_SYNC_RESPONSE as never);
       vi.mocked(syncBudget).mockResolvedValue(undefined);
 
       await syncAllAccounts(fakeApi);
@@ -172,7 +172,7 @@ describe('utils.ts functions', () => {
 
     it('should handle errors during budget sync to server', async () => {
       const error = new Error('Budget sync failed');
-      vi.mocked(runBankSync).mockResolvedValue(EMPTY_SYNC_RESPONSE);
+      vi.mocked(runBankSync).mockResolvedValue(EMPTY_SYNC_RESPONSE as never);
       vi.mocked(syncBudget).mockRejectedValue(error);
 
       await expect(syncAllAccounts(fakeApi)).rejects.toThrow('Budget sync failed');
@@ -182,7 +182,7 @@ describe('utils.ts functions', () => {
 
     it('should continue syncing budget when account balance CRDT sync has errors', async () => {
       const error = new Error('DB read failed');
-      vi.mocked(runBankSync).mockResolvedValue(EMPTY_SYNC_RESPONSE);
+      vi.mocked(runBankSync).mockResolvedValue(EMPTY_SYNC_RESPONSE as never);
       vi.mocked(mockDb.getAccounts).mockRejectedValue(error);
       vi.mocked(syncBudget).mockResolvedValue(undefined);
 
@@ -211,7 +211,7 @@ describe('utils.ts functions', () => {
       });
 
       it('syncs each non-closed account individually', async () => {
-        vi.mocked(runBankSync).mockResolvedValue(EMPTY_SYNC_RESPONSE);
+        vi.mocked(runBankSync).mockResolvedValue(EMPTY_SYNC_RESPONSE as never);
 
         await syncAllAccounts(fakeApi);
 
@@ -226,7 +226,7 @@ describe('utils.ts functions', () => {
         const error = new Error('internal error');
         vi.mocked(runBankSync)
           .mockRejectedValueOnce(error) // acc-1 fails
-          .mockResolvedValue(EMPTY_SYNC_RESPONSE); // acc-2 succeeds
+          .mockResolvedValue(EMPTY_SYNC_RESPONSE as never); // acc-2 succeeds
 
         await syncAllAccounts(fakeApi);
 
@@ -445,7 +445,7 @@ describe('utils.ts functions', () => {
       vi.mocked(shutdown).mockResolvedValue(undefined as never);
       vi.mocked(downloadBudget).mockResolvedValue(undefined);
       vi.mocked(mkdir).mockResolvedValue(undefined);
-      vi.mocked(runBankSync).mockResolvedValue(EMPTY_SYNC_RESPONSE);
+      vi.mocked(runBankSync).mockResolvedValue(EMPTY_SYNC_RESPONSE as never);
       vi.mocked(syncBudget).mockResolvedValue(undefined);
       vi.mocked(mockDb.getAccounts).mockResolvedValue([]);
       vi.mocked(mockDb.update).mockResolvedValue(undefined);
