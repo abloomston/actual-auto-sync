@@ -14,6 +14,7 @@ import cronstrue from 'cronstrue';
 
 import { env } from './env.js';
 import { pingHeartbeatResult, pingHeartbeatStart } from './heartbeat.js';
+import { applyLlmCategorizationSettings, type GlobalPrefsApi } from './llm-settings.js';
 import { isVerbose, logger } from './logger.js';
 import { notifySyncResult, type BudgetSyncResult, type SyncResult } from './notifications.js';
 import {
@@ -259,6 +260,20 @@ async function createDataDirAndInitApi() {
       verbose: isVerbose(env.LOG_LEVEL),
     });
     logger.info('Actual API initialized successfully.');
+
+    // Global preferences persist only inside this process (`persist: false` in
+    // loot-core), so a settings file is the supported way to run this container
+    // with explicit LLM categorization settings instead of the defaults. The
+    // registry typings this repo type-checks against predate the LLM
+    // categorization preference keys, which the forked @actual-app/api bundle
+    // used at runtime does persist, so the handler is invoked through a
+    // structural view of the handle.
+    if (env.SETTINGS_FILE) {
+      await applyLlmCategorizationSettings(
+        actualApi as unknown as GlobalPrefsApi,
+        env.SETTINGS_FILE,
+      );
+    }
   } catch (error) {
     logger.error({ err: error }, 'Error initializing Actual API.');
     throw error;

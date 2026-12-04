@@ -47,7 +47,7 @@ const mockDb = {
   getAccounts: vi.fn(),
   update: vi.fn(),
 };
-const fakeApi = { db: mockDb };
+const fakeApi = { db: mockDb, send: vi.fn() };
 
 vi.mock('cronstrue', () => ({
   default: {
@@ -66,6 +66,7 @@ vi.mock('../env.js', () => ({
     TIMEZONE: 'Etc/UTC',
     RUN_ON_START: false,
     LOG_LEVEL: 'info',
+    SETTINGS_FILE: undefined,
     SKIP_FAILED_ACCOUNTS: false,
   },
 }));
@@ -89,6 +90,7 @@ describe('utils.ts functions', () => {
     ACTUAL_BUDGET_SYNC_IDS: string[];
     ENCRYPTION_PASSWORDS: string[];
     LOG_LEVEL: string;
+    SETTINGS_FILE?: string;
     SKIP_FAILED_ACCOUNTS: boolean;
   };
   let cronstrueMock: { toString: ReturnType<typeof vi.fn> };
@@ -455,6 +457,7 @@ describe('utils.ts functions', () => {
       mutableEnv.ACTUAL_BUDGET_SYNC_IDS = ['budget1', 'budget2'];
       mutableEnv.ENCRYPTION_PASSWORDS = ['pass1', 'pass2'];
       mutableEnv.LOG_LEVEL = 'info';
+      mutableEnv.SETTINGS_FILE = undefined;
       vi.mocked(readdir).mockResolvedValue([
         { name: 'dir1', isDirectory: () => true },
         { name: 'dir2', isDirectory: () => true },
@@ -504,6 +507,45 @@ describe('utils.ts functions', () => {
         password: 'pass1',
       });
       expect(downloadBudget).toHaveBeenCalledWith('budget2');
+    });
+
+    it('applies the settings file to the API session right after init', async () => {
+      mutableEnv.SETTINGS_FILE = '/app/settings.json';
+      // Reset the beforeEach queue so the settings read (the first readFile of
+      // the run) sees the settings file, not the budget metadata.
+      const readFileMock = vi.mocked(readFile);
+      readFileMock.mockReset();
+      readFileMock
+        .mockResolvedValueOnce(JSON.stringify({ llmCategorizationMinConfidence: 0.8 }))
+        .mockResolvedValueOnce(JSON.stringify({ groupId: 'budget1', id: 'budget1' }))
+        .mockResolvedValueOnce(JSON.stringify({ groupId: 'budget2', id: 'budget2' }));
+
+      await sync();
+
+      expect(fakeApi.send).toHaveBeenCalledWith('save-global-prefs', {
+        llmCategorizationMinConfidence: 0.8,
+      });
+    });
+
+    it('skips applying settings when no settings file is configured', async () => {
+      mutableEnv.SETTINGS_FILE = undefined;
+
+      await sync();
+
+      expect(fakeApi.send).not.toHaveBeenCalled();
+    });
+
+    it('fails the sync run when the configured settings file is unreadable', async () => {
+      mutableEnv.SETTINGS_FILE = '/app/settings.json';
+      const readFileMock = vi.mocked(readFile);
+      readFileMock.mockReset();
+      readFileMock.mockRejectedValueOnce(new Error('EACCES'));
+
+      await sync();
+
+      expect(fakeApi.send).not.toHaveBeenCalled();
+      expect(downloadBudget).not.toHaveBeenCalled();
+      expect(shutdown).toHaveBeenCalled();
     });
 
     it('should process budget download operations sequentially', async () => {

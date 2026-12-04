@@ -147,6 +147,13 @@ export const serverPasswordSchema = z.string().min(1);
  */
 export const actualDataDirSchema = z.string().trim().min(1).default('./data');
 
+/**
+ * Optional path to a JSON file of global LLM categorization settings, applied
+ * to the Actual API session right after it initializes (e.g. a mounted
+ * /app/settings.json). Unset means the stack runs on its built-in defaults.
+ */
+export const settingsFileSchema = z.string().trim().min(1).optional();
+
 export const env = createEnv({
   client: {},
   /**
@@ -182,6 +189,7 @@ export const env = createEnv({
     CRON_SCHEDULE: await getConfiguration('CRON_SCHEDULE'),
     ENCRYPTION_PASSWORDS: await getConfiguration('ENCRYPTION_PASSWORDS'),
     LOG_LEVEL: await getConfiguration('LOG_LEVEL'),
+    SETTINGS_FILE: await getConfiguration('SETTINGS_FILE'),
     RUN_ON_START: await getConfiguration('RUN_ON_START'),
     SKIP_FAILED_ACCOUNTS: await getConfiguration('SKIP_FAILED_ACCOUNTS'),
     NOTIFICATION_URL: await getConfiguration('NOTIFICATION_URL'),
@@ -205,6 +213,7 @@ export const env = createEnv({
     CRON_SCHEDULE: cronScheduleSchema,
     ENCRYPTION_PASSWORDS: encryptionPasswordSchema,
     LOG_LEVEL: logLevelSchema,
+    SETTINGS_FILE: settingsFileSchema,
     RUN_ON_START: runOnStartSchema,
     SKIP_FAILED_ACCOUNTS: skipFailedAccountsSchema,
     NOTIFICATION_URL: notificationUrlSchema,
